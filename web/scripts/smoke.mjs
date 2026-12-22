@@ -35,6 +35,13 @@ try {
   await page.goto(url+"tools.html");
   await click("Add element");
   assert.match(await page.inputValue("#rows"),/Delivery/);
+  await page.selectOption("#profile","100,150,12");
+  assert.equal(await page.inputValue("#dpi"),"12");
+  await page.fill("#value","{SKU}");
+  await click("Add element");
+  await page.locator("summary").click();
+  const [batch]=await Promise.all([page.waitForEvent("download"),click("Export bound labels")]);
+  assert.equal(JSON.parse(await fs.readFile(await batch.path()))[1].items.at(-1)[4],"P200");
   assert.deepEqual(failures, []);
 } catch (error) {
   console.error(await page?.locator("body").innerText({timeout: 3000}).catch(() => ""));

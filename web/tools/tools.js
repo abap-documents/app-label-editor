@@ -100,3 +100,37 @@ el("open").onclick=()=>{try{
  sessionStorage.setItem("adoc.transfer.z2ui5_cl_label_editor",JSON.stringify({layout,until:Date.now()+60000}));
  location.assign("./");
 }catch(e){say(e.message)}};
+
+el("profile").onchange=()=>{
+ if(!el("profile").value)return;
+ const [w,h,dpi]=el("profile").value.split(",").map(Number);
+ if(!check(items,w,h)){el("profile").value="";return say("Move anchors inside the new stock first.")}
+ for(const [k,v] of Object.entries({w,h,dpi}))el(k).defaultValue=el(k).value=v;
+ draw();say("");
+};
+for(const [id,index] of [["left",1],["top",2]])el(id).onclick=()=>{
+ const rows=items.filter(item=>group.has(item));
+ if(rows.length<2)return say("Use Shift to select several elements.");
+ const pos=Math.min(...rows.map(r=>r[index]));
+ for(const r of rows)r[index]=pos;
+ draw();say("");
+};
+el("bound").onclick=()=>{
+ try{
+  const raw=el("records").value;
+  if(raw.length>100000)throw Error();
+  const data=JSON.parse(raw);
+  if(!Array.isArray(data))throw Error();
+  const output=batch(data.length);
+  output.forEach((layout,i)=>{
+   const record=data[i];
+   if(!record||typeof record!=="object"||Array.isArray(record))throw Error();
+   for(const r of layout.items)r[4]=r[4].replace(/\{([A-Z][A-Z0-9_]*)\}/g,(_,k)=>{
+     if(!Object.hasOwn(record,k)||!["number","string"].includes(typeof record[k]))throw Error();
+     return String(record[k]);
+   });
+   if(!check(layout.items,layout.w,layout.h))throw Error();
+  });
+  download("labels.json",JSON.stringify(output));say(output.length+" labels");
+ }catch{say("Check fields and records. Use 1–500 rows, at most 100 KB, and valid label content.")}
+};

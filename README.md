@@ -18,7 +18,7 @@ own package. The links point to the revisions used for verification.
 
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5/tree/24a7703b76542c03cdf1b88826843f39f2b34adf)
 - [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit/tree/c5ce28796af47fb71d4bfbec6ece95b40ee49ef9)
-- [abap-label](https://github.com/abap-documents/abap-label/tree/d714137f1e27e22dac378ecf352c50c429d4284b)
+- [abap-label](https://github.com/abap-documents/abap-label/tree/f355c4ee0caf8cbbd2a8b5ec199685f95cb184a5)
 
 Open `?app_start=z2ui5_cl_label_editor` on your abap2UI5 endpoint.
 Choose **Example** to replace the current work with the sample. Edits live
@@ -66,3 +66,9 @@ The compatibility workflow checks Cloud syntax and rewrites a copy for Standard 
 Open this editor from a [Studio project](https://abap-documents.github.io/app-document-studio/projects.html) on the same origin. The editor consumes the transfer once in the same tab. Use synthetic data only. Return to Studio to change the source project.
 
 Move groups on a grid, inspect approximate collisions and export numbered JSON batches. [Tools](https://abap-documents.github.io/app-label-editor/tools.html)
+
+## 0.3.0
+
+Apply stock presets, align selected elements and bind JSON rows in the grid. Open the layout directly in the editor. Return processed editor fields to the originating Studio project.
+
+Use Preview or another editor action before choosing Return snapshot to Studio. The browser sends the latest processed field values back to the same tab, not an uploaded file. Save a project revision there. The standalone editor never creates a return transfer.
