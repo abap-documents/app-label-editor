@@ -8,7 +8,7 @@ function download(name,data) {
 const board=el("board"),types=Array.from(el("type").options,o=>o.value);
 let items=[["TEXT",4,5,5,"Warehouse"],["QR",4,16,0.5,"4711"]],selected=0;
 const dimension=id=>Number(el(id).value);
-const valid=x=>Number.isFinite(x)&&x>0&&x<=500;
+const valid=x=>Number.isFinite(x)&&x>=0.01&&x<=500;
 function draw(){
  const w=dimension("w"),h=dimension("h");
  board.replaceChildren();
@@ -38,7 +38,7 @@ function draw(){
  if(!items.length)el("rows").value="";
 }
 function check(rows,w,h){
- return valid(w)&&valid(h)&&w>=5&&h>=5&&Array.isArray(rows)&&rows.length<=80&&rows.every(r=>Array.isArray(r)&&r.length===5&&types.includes(r[0])&&Number.isFinite(r[1])&&r[1]>=0&&r[1]<w&&Number.isFinite(r[2])&&r[2]>=0&&r[2]<h&&valid(r[3])&&typeof r[4]==="string"&&r[4].length<=80&&r[4]&&!/[;\r\n]/.test(r[4]));
+ return Number.isInteger(w)&&Number.isInteger(h)&&valid(w)&&valid(h)&&w>=5&&h>=5&&Array.isArray(rows)&&rows.length<=80&&rows.every(r=>Array.isArray(r)&&r.length===5&&types.includes(r[0])&&Number.isInteger(r[1])&&r[1]>=0&&r[1]<w&&Number.isInteger(r[2])&&r[2]>=0&&r[2]<h&&valid(r[3])&&typeof r[4]==="string"&&r[4].length<=80&&r[4]&&!/[;\r\n\u0000-\u001f]/.test(r[4]));
 }
 for(const id of ["w","h"])el(id).onchange=()=>{
  if(!check(items,dimension("w"),dimension("h"))){el(id).value=el(id).defaultValue;say("Check dimensions and positions.")}

@@ -58,3 +58,7 @@ npm run serve
 The shared workflows check Standard ABAP 7.50 syntax, transpiled unit tests and Chromium. SAP runtime compatibility and physical output remain unverified.
 
 [Layout grid](https://abap-documents.github.io/app-label-editor/tools.html) supports snapped positioning, JSON and ABAP export. Set matching dimensions and resolution in the editor and paste the rows. Check GS1-128, Data Matrix and EAN-13 output on the intended device.
+
+### ABAP versions
+
+The compatibility workflow checks Cloud syntax and rewrites a copy for Standard ABAP 7.02. Run `npm ci && npm run prepare:deps && node scripts/compat.mjs` locally. Use the generated `702` branch with the corresponding [dependency revisions](.github/702.json) on older systems. Syntax checks do not verify SAP activation, UI5 runtime or platform-specific APIs.
