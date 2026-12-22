@@ -62,3 +62,7 @@ The shared workflows check Standard ABAP 7.50 syntax, transpiled unit tests and 
 ### ABAP versions
 
 The compatibility workflow checks Cloud syntax and rewrites a copy for Standard ABAP 7.02. Run `npm ci && npm run prepare:deps && node scripts/compat.mjs` locally. Use the generated `702` branch with the corresponding [dependency revisions](.github/702.json) on older systems. Syntax checks do not verify SAP activation, UI5 runtime or platform-specific APIs.
+
+Open this editor from a [Studio project](https://abap-documents.github.io/app-document-studio/projects.html) on the same origin. The editor consumes the transfer once in the same tab. Use synthetic data only. Return to Studio to change the source project.
+
+Move groups on a grid, inspect approximate collisions and export numbered JSON batches. [Tools](https://abap-documents.github.io/app-label-editor/tools.html)

@@ -11,7 +11,12 @@
 <label>Content <input id="value" value="Delivery"></label>
 <label>Size mm <input type="number" step=".1" value="5" id="size"></label>
 <button id="add">Add element</button> <button id="remove">Delete selected</button>
-<textarea id="rows" rows="5" readonly aria-label="Layout rows"></textarea>
+<label>Grid (mm) <select id="snap"><option>1</option><option>2</option><option>5</option></select></label>
+<p>Shift + drag to move several elements. Use {SERIAL} in a field to number a batch.</p>
+<label>First serial <input type="number" id="start" min="1" value="1"></label>
+<label>Count <input type="number" id="count" min="1" max="500" value="5"></label>
+<button id="batch">Batch JSON</button> <button id="open">Open in editor</button> (then choose Replace from grid)
+<p id="warnings"></p><textarea id="rows" rows="5" readonly aria-label="Layout rows"></textarea>
 <button id="copy">Copy rows</button> <button id="save">Export JSON</button> <button id="code">Export ABAP</button>
 <label>Open JSON <input type="file" id="file" accept=".json"></label></section>
 <p role="status" id="status"></p></main>
