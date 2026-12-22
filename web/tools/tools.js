@@ -9,7 +9,14 @@ const board=el("board"),types=Array.from(el("type").options,o=>o.value);
 let items=[["TEXT",4,5,5,"Warehouse"],["QR",4,16,0.5,"4711"]],selected=0;
 const dimension=id=>Number(el(id).value);
 const valid=x=>Number.isFinite(x)&&x>=0.01&&x<=500;
+const group=new Set();
 function draw(){
+ const bounds=items.map(([type,x,y,s,t])=>{
+   const matrix=["QR","DATAMATRIX"].includes(type);
+   return [x,y,x+(matrix?s*29:type==="TEXT"?s*t.length*.55:40),y+(matrix?s*29:s)];
+ });
+ el("warnings").textContent=bounds.some(([x,y,a,b],i)=>a>dimension("w")||b>dimension("h")||bounds.slice(0,i).some(([p,q,r,t])=>x<r&&p<a&&y<t&&q<b))?"Possible clipping or overlap. Approximate sizes only. Check SVG before printing.":"";
+
  const w=dimension("w"),h=dimension("h");
  board.replaceChildren();
  board.style.aspectRatio=w+"/"+h;
@@ -18,17 +25,26 @@ function draw(){
  items.forEach((row,i)=>{
   const b=document.createElement("button");
   b.textContent=row[0]+" "+row[4];
-  b.className=i===selected?"active":"";
+  b.className=group.has(row)||i===selected?"active":"";
   function place(){
    b.style.left=row[1]*100/w+"%";b.style.top=row[2]*100/h+"%";
    el("rows").value=items.map(x=>x.join(";")).join("\n");
   }
   b.onpointerdown=e=>{
+   if(!e.shiftKey)group.clear();else if(items[selected])group.add(items[selected]);
+   group.add(row);
+   const moving=items.map((r,j)=>({r,j,x:r[1],y:r[2]})).filter(v=>group.has(v.r));
    b.setPointerCapture(e.pointerId);selected=i;
    const x=e.clientX,y=e.clientY,a=row[1],c=row[2];
    b.onpointermove=m=>{
-    row[1]=Math.min(w-1,Math.max(0,Math.round(a+(m.clientX-x)*w/board.clientWidth)));
-    row[2]=Math.min(h-1,Math.max(0,Math.round(c+(m.clientY-y)*h/board.clientHeight)));
+    const grid=dimension("snap"),snap=n=>Math.round(n/grid)*grid;
+    const dx=snap(a+(m.clientX-x)*w/board.clientWidth)-a,dy=snap(c+(m.clientY-y)*h/board.clientHeight)-c;
+    if(moving.some(p=>p.x+dx<0||p.y+dy<0||p.x+dx>=w||p.y+dy>=h))return;
+    for(const p of moving){
+      p.r[1]=p.x+dx;p.r[2]=p.y+dy;
+      board.children[p.j].style.left=p.r[1]*100/w+"%";
+      board.children[p.j].style.top=p.r[2]*100/h+"%";
+    }
     place();
    };
    b.onlostpointercapture=()=>draw();
@@ -72,3 +88,15 @@ el("code").onclick=()=>{
  download("label.abap",code+"DATA(zpl) = label->render( ).\n");
 };
 draw();
+
+function batch(n){
+ const start=dimension("start");
+ if(!Number.isSafeInteger(start)||start<1||start>1e9||!Number.isInteger(n)||n<1||n>500||!items.length)throw Error("Check serial, count and elements.");
+ return Array.from({length:n},(_,i)=>({w:dimension("w"),h:dimension("h"),dpi:dimension("dpi"),items:items.map(r=>[...r.slice(0,4),r[4].replaceAll("{SERIAL}",String(start+i))])}));
+}
+el("batch").onclick=()=>{try{download("batch.json",JSON.stringify(batch(dimension("count"))))}catch(e){say(e.message)}};
+el("open").onclick=()=>{try{
+ const [layout]=batch(1);
+ sessionStorage.setItem("adoc.transfer.z2ui5_cl_label_editor",JSON.stringify({layout,until:Date.now()+60000}));
+ location.assign("./");
+}catch(e){say(e.message)}};
