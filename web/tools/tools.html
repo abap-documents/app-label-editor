@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout grid · ABAP Documents</title>
+<link rel="stylesheet" href="tools.css">
+<header><a href="/app-document-studio/">ABAP Documents</a> &nbsp; / &nbsp; <a href="./">abap2UI5 app</a> &nbsp; / &nbsp; <a href="/docs/">Guides</a></header>
+<main><h1>Layout grid</h1>
+<p>Drag anchors on a 1 mm grid. Sizes and barcode symbols are schematic. Copy the rows to Replace from grid in the editor for the actual SVG and ZPL.</p>
+<section><div class="grid"><label>Width mm <input id="w" value="100" type="number"></label><label>Height mm <input id="h" value="50" type="number"></label><label>Dots/mm <select id="dpi"><option>8</option><option>12</option><option>24</option></select></label></div>
+<div id="board"></div>
+<label>Type <select id="type"><option>TEXT</option><option>QR</option><option>CODE128</option><option>EAN13</option><option>GS1_128</option><option>DATAMATRIX</option></select></label>
+<label>Content <input id="value" value="Delivery"></label>
+<label>Size mm <input type="number" step=".1" value="5" id="size"></label>
+<button id="add">Add element</button> <button id="remove">Delete selected</button>
+<textarea id="rows" rows="5" readonly aria-label="Layout rows"></textarea>
+<button id="copy">Copy rows</button> <button id="save">Export JSON</button> <button id="code">Export ABAP</button>
+<label>Open JSON <input type="file" id="file" accept=".json"></label></section>
+<p role="status" id="status"></p></main>
+<script type="module" src="tools.js"></script></html>

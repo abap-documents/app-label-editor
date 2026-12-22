@@ -50,3 +50,11 @@ npx playwright install chromium
 npm test
 npm run serve
 ```
+
+## Document tools
+
+[Studio](https://abap-documents.github.io/app-document-studio/) · [Guides](https://abap-documents.github.io/docs/) · [Templates](https://github.com/abap-documents/templates)
+
+The shared workflows check Standard ABAP 7.50 syntax, transpiled unit tests and Chromium. SAP runtime compatibility and physical output remain unverified.
+
+[Layout grid](https://abap-documents.github.io/app-label-editor/tools.html) supports snapped positioning, JSON and ABAP export. Set matching dimensions and resolution in the editor and paste the rows. Check GS1-128, Data Matrix and EAN-13 output on the intended device.

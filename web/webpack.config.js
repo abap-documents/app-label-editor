@@ -74,6 +74,7 @@ module.exports = (env = {}) => ({
     }),
     new CopyPlugin({
       patterns: [
+        { from: './tools', to: './' },
 
         { from: '../.deps/abap2UI5/node_modules/sql.js/dist/sql-wasm-browser.wasm', to: "./" },
 
