@@ -16,6 +16,7 @@ CLASS z2ui5_cl_label_editor DEFINITION PUBLIC FINAL CREATE PUBLIC.
     DATA mv_height TYPE string.
     DATA mv_dpm TYPE string.
     DATA mv_image TYPE string.
+    DATA mv_layout TYPE string.
     DATA mv_zpl TYPE string.
 
   PROTECTED SECTION.
@@ -37,9 +38,21 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
           example( ).
         ENDIF.
         CASE event.
-          WHEN `TEXT` OR `QR` OR `CODE128`.
-            INSERT VALUE #( kind = event x = `2` y = `2` size = COND #( WHEN event = `QR` THEN `0.5` ELSE `4` )
-                            content = COND #( WHEN event = `TEXT` THEN `New text` ELSE `123456` ) ) INTO TABLE mt_elements.
+          WHEN `IMPORT`.
+            DATA rows TYPE string_table.
+            DATA items LIKE mt_elements.
+            DATA item LIKE LINE OF items.
+            SPLIT mv_layout AT |\n| INTO TABLE rows.
+            LOOP AT rows INTO DATA(row) WHERE table_line IS NOT INITIAL.
+              CLEAR item.
+              SPLIT row AT `;` INTO item-kind item-x item-y item-size item-content.
+              INSERT item INTO TABLE items.
+            ENDLOOP.
+            mt_elements = items.
+          WHEN `TEXT` OR `QR` OR `CODE128` OR `GS1_128` OR `EAN13` OR `DATAMATRIX`.
+            INSERT VALUE #( kind = event x = `2` y = `2` size = COND #( WHEN event = `QR` OR event = `DATAMATRIX` THEN `0.5` ELSE `4` )
+                            content = COND #( WHEN event = `TEXT` THEN `New text`
+                            WHEN event = `GS1_128` THEN `(00)34012345000000002` WHEN event = `EAN13` THEN `400638133393` ELSE `123456` ) ) INTO TABLE mt_elements.
           WHEN `REMOVE`.
             DELETE mt_elements WHERE marked = abap_true.
         ENDCASE.
@@ -100,9 +113,9 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
       CASE item-kind.
         WHEN `TEXT`.
           label->text( x = x y = y height = size text = item-content ).
-        WHEN `CODE128`.
+        WHEN `CODE128` OR `GS1_128` OR `EAN13`.
           label->barcode( type = item-kind x = x y = y height = size data = item-content ).
-        WHEN `QR`.
+        WHEN `QR` OR `DATAMATRIX`.
           label->barcode( type = item-kind x = x y = y module = size data = item-content ).
         WHEN OTHERS.
           RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Unknown label element`.
@@ -166,6 +179,9 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
         )->a( n = `press` v = client->_event( `RUN` )
         )->a( n = `icon` v = `sap-icon://refresh`
         )->a( n = `type` v = `Emphasized` ).
+    bar->tag( `Link` )->a( n = `text` v = `Studio` )->a( n = `href` v = `https://abap-documents.github.io/app-document-studio/` )->a( n = `target` v = `_blank` ).
+    bar->tag( `Link` )->a( n = `text` v = `Docs` )->a( n = `href` v = `https://abap-documents.github.io/docs/` )->a( n = `target` v = `_blank` ).
+    bar->tag( `Link` )->a( n = `text` v = `Layout grid` )->a( n = `href` v = `https://abap-documents.github.io/app-label-editor/tools.html` )->a( n = `target` v = `_blank` ).
     body = page->ele( `VBox`
         )->a( n = `class` v = `sapUiResponsiveContentPadding` ).
     body->tag( `MessageStrip`
@@ -210,6 +226,8 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
     picker->tag( n = `Item` ns = `core`
         )->a( n = `key` v = `24`
         )->a( n = `text` v = `24 dots/mm (610 dpi)` ).
+    left->tag( `TextArea` )->a( n = `value` v = client->_bind( mv_layout ) )->a( n = `placeholder` v = `Paste grid rows (kind, x, y, size, content separated by semicolons)` )->a( n = `width` v = `100%` ).
+    left->tag( `Button` )->a( n = `text` v = `Replace from grid` )->a( n = `press` v = client->_event( `IMPORT` ) ).
     tools = left->ele( `OverflowToolbar` ).
     tools->tag( `Button`
         )->a( n = `text` v = `Text`
@@ -223,12 +241,15 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
         )->a( n = `text` v = `QR`
         )->a( n = `press` v = client->_event( `QR` )
         )->a( n = `icon` v = `sap-icon://add` ).
+    tools->tag( `Button` )->a( n = `text` v = `GS1-128` )->a( n = `press` v = client->_event( `GS1_128` ) ).
+    tools->tag( `Button` )->a( n = `text` v = `EAN-13` )->a( n = `press` v = client->_event( `EAN13` ) ).
+    tools->tag( `Button` )->a( n = `text` v = `Data Matrix` )->a( n = `press` v = client->_event( `DATAMATRIX` ) ).
     tools->tag( `Button`
         )->a( n = `text` v = `Remove marked`
         )->a( n = `press` v = client->_event( `REMOVE` )
         )->a( n = `icon` v = `sap-icon://delete` ).
     left->tag( `Text`
-        )->a( n = `text` v = `Coordinates from top left in mm. Size is height for text and bars, module width for QR.` ).
+        )->a( n = `text` v = `Coordinates from top left in mm. Size is height for text and bars, module width for QR and Data Matrix.` ).
     list = left->ele( `Table`
         )->a( n = `items` v = client->_bind( mt_elements )
         )->a( n = `noDataText` v = `No entries`

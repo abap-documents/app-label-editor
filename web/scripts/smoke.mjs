@@ -32,6 +32,9 @@ try {
   }
   await checkExport("ZPL", "label.zpl", "^XA");
   await checkExport("SVG source", "label.svg.txt", "<svg");
+  await page.goto(url+"tools.html");
+  await click("Add element");
+  assert.match(await page.inputValue("#rows"),/Delivery/);
   assert.deepEqual(failures, []);
 } catch (error) {
   console.error(await page?.locator("body").innerText({timeout: 3000}).catch(() => ""));
