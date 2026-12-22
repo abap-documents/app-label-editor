@@ -4,8 +4,10 @@
 
 Edit a label in millimetres. Add text, Code 128 and QR elements, change
 their positions and size, or mark rows for removal. Choose **Preview** to
-regenerate the SVG and ZPL. Export either file. The SVG is a layout aid.
+regenerate the SVG and ZPL. Export ZPL or SVG source. The SVG is a layout aid.
 Verify barcode readability on the printer before using a label.
+
+**SVG source** downloads `label.svg.txt` as plain text. abap2UI5 blocks direct SVG downloads.
 
 ![Example screen](docs/example.png)
 

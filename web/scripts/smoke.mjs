@@ -23,12 +23,16 @@ try {
   await visible("4 elements");
   await click("Text");
   await visible("5 elements");
-  const [file] = await Promise.all([page.waitForEvent("download"), click("ZPL")]);
-  assert.equal(file.suggestedFilename(), "label.zpl");
-  const content = await fs.readFile(await file.path());
-  assert.ok(content.includes("^XA"), "Unexpected export content");
+  async function checkExport(button, filename, signature) {
+    const [file] = await Promise.all([page.waitForEvent("download"), click(button)]);
+    assert.equal(file.suggestedFilename(), filename);
+    const content = await fs.readFile(await file.path());
+    assert.ok(content.includes(signature), "Unexpected export content");
+    console.log(url, filename, content.length, "bytes");
+  }
+  await checkExport("ZPL", "label.zpl", "^XA");
+  await checkExport("SVG source", "label.svg.txt", "<svg");
   assert.deepEqual(failures, []);
-  console.log(url, file.suggestedFilename(), content.length, "bytes");
 } catch (error) {
   console.error(await page?.locator("body").innerText({timeout: 3000}).catch(() => ""));
   throw error;

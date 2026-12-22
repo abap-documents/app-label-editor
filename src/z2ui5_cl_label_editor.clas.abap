@@ -53,7 +53,7 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
           ENDIF.
           IF event = `SVG`.
             download( content = z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( mv_svg )
-                      mime = `image/svg+xml` filename = `label.svg` ).
+                      mime = `text/plain` filename = `label.svg.txt` ).
           ENDIF.
         ENDIF.
       CATCH cx_root INTO DATA(error).
@@ -157,7 +157,7 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
         )->a( n = `press` v = client->_event( `ZPL` )
         )->a( n = `icon` v = `sap-icon://download` ).
     bar->tag( `Button`
-        )->a( n = `text` v = `SVG`
+        )->a( n = `text` v = `SVG source`
         )->a( n = `press` v = client->_event( `SVG` )
         )->a( n = `icon` v = `sap-icon://download` ).
     bar->tag( `ToolbarSpacer` ).
