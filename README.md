@@ -1,2 +1,52 @@
-# app-label-editor
-Design labels visually and generate ZPL for label printers
+# Label Editor
+
+[Open the browser demo](https://abap-documents.github.io/app-label-editor/) · No SAP login required. Reload to reset the example.
+
+Edit a label in millimetres. Add text, Code 128 and QR elements, change
+their positions and size, or mark rows for removal. Choose **Preview** to
+regenerate the SVG and ZPL. Export ZPL or SVG source. The SVG is a layout aid.
+Verify barcode readability on the printer before using a label.
+
+**SVG source** downloads `label.svg.txt` as plain text. abap2UI5 blocks direct SVG downloads.
+
+![Example screen](docs/example.png)
+
+## Run in SAP
+
+Install the following dependencies with abapGit, then this repository in its
+own package. The links point to the revisions used for verification.
+
+- [abap2UI5](https://github.com/abap2UI5/abap2UI5/tree/24a7703b76542c03cdf1b88826843f39f2b34adf)
+- [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit/tree/c5ce28796af47fb71d4bfbec6ece95b40ee49ef9)
+- [abap-label](https://github.com/abap-documents/abap-label/tree/d714137f1e27e22dac378ecf352c50c429d4284b)
+
+Open `?app_start=z2ui5_cl_label_editor` on your abap2UI5 endpoint.
+Choose **Example** to replace the current work with the sample. Edits live
+in the current app session. Download your work before leaving. Uploaded files
+are processed on your ABAP system. Use trusted inputs only.
+
+## Development
+
+Run `npm ci` and `npm test` with Node.js 22 and Git. The scripts fetch
+the revisions in [.github/upstream.json](.github/upstream.json) under
+`.deps`, check Standard ABAP 7.50 syntax and UI5 controls, and run the
+app's ABAP Unit tests on the transpiled framework. Run `npm run test:unit`
+to repeat just the ABAP tests.
+
+## Browser demo
+
+The [PDF editor](https://github.com/abap-documents/app-pdf-form-editor) provides
+the browser bootstrap and webpack configuration (MIT, see web/LICENSE).
+The ABAP runs in the tab using an in-memory database. OpenUI5 loads from
+its CDN. Use sample data and download any results before refreshing.
+
+With Node.js 22 and Git installed, run the following from the repository root.
+
+```sh
+cd web
+npm ci
+npm run build
+npx playwright install chromium
+npm test
+npm run serve
+```
