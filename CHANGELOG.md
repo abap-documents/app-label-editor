@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.0
+
+Apply stock presets, align selected elements and bind JSON rows in the grid. Open the layout directly in the editor. Return processed editor fields to the originating Studio project.
+
 ## 0.2.0
 
 Accept temporary project data from Document Studio in the same browser tab.
