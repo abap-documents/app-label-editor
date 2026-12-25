@@ -4,6 +4,10 @@
 
 English only. The tools menu has no language button and no German texts. Its HTML link opens the email frame of the Text Block Editor.
 
+Replace from grid with nothing pasted keeps the label and says "Paste grid rows first". It removed every element and reported "Add one to 80 elements."
+
+The tools package is taken at the commit where the menu also opens with the Option key of a Mac (Option+M, Z and Y arrive there as µ, Ω and ¥), where `adoc-app-deps` stops when `package.json` and `web/package.json` name it at different commits, and where the unit tests no longer run the copy of `src` a page build left in `.deps`.
+
 ## 0.5.0
 
 Add an explicit return option for the most recently rendered label.zpl in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.
