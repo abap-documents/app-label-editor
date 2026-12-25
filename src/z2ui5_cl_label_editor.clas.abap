@@ -11,7 +11,7 @@ CLASS z2ui5_cl_label_editor DEFINITION PUBLIC FINAL CREATE PUBLIC.
              content TYPE string,
              marked TYPE abap_bool,
            END OF ty_element.
-    DATA mt_elements TYPE STANDARD TABLE OF ty_element WITH EMPTY KEY.
+    DATA mt_elements TYPE STANDARD TABLE OF ty_element WITH DEFAULT KEY.
     DATA mv_width TYPE string.
     DATA mv_height TYPE string.
     DATA mv_dpm TYPE string.
@@ -32,9 +32,10 @@ ENDCLASS.
 CLASS z2ui5_cl_label_editor IMPLEMENTATION.
   METHOD z2ui5_if_app~main.
     me->client = client.
-    DATA(event) = client->get_event( ).
+    DATA event TYPE string.
+    event = client->get_event( ).
     TRY.
-        IF client->check_on_init( ) OR event = `EXAMPLE`.
+        IF client->check_on_init( ) IS NOT INITIAL OR event = `EXAMPLE`.
           example( ).
         ENDIF.
         CASE event.
@@ -43,16 +44,38 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
             DATA items LIKE mt_elements.
             DATA item LIKE LINE OF items.
             SPLIT mv_layout AT |\n| INTO TABLE rows.
-            LOOP AT rows INTO DATA(row) WHERE table_line IS NOT INITIAL.
+            DATA row LIKE LINE OF rows.
+            LOOP AT rows INTO row WHERE table_line IS NOT INITIAL.
               CLEAR item.
               SPLIT row AT `;` INTO item-kind item-x item-y item-size item-content.
               INSERT item INTO TABLE items.
             ENDLOOP.
             mt_elements = items.
           WHEN `TEXT` OR `QR` OR `CODE128` OR `GS1_128` OR `EAN13` OR `DATAMATRIX`.
-            INSERT VALUE #( kind = event x = `2` y = `2` size = COND #( WHEN event = `QR` OR event = `DATAMATRIX` THEN `0.5` ELSE `4` )
-                            content = COND #( WHEN event = `TEXT` THEN `New text`
-                            WHEN event = `GS1_128` THEN `(00)34012345000000002` WHEN event = `EAN13` THEN `400638133393` ELSE `123456` ) ) INTO TABLE mt_elements.
+            DATA temp1 TYPE z2ui5_cl_label_editor=>ty_element.
+            CLEAR temp1.
+            temp1-kind = event.
+            temp1-x = `2`.
+            temp1-y = `2`.
+            DATA temp2 TYPE z2ui5_cl_label_editor=>ty_element-size.
+            IF event = `QR` OR event = `DATAMATRIX`.
+              temp2 = `0.5`.
+            ELSE.
+              temp2 = `4`.
+            ENDIF.
+            temp1-size = temp2.
+            DATA temp3 TYPE z2ui5_cl_label_editor=>ty_element-content.
+            IF event = `TEXT`.
+              temp3 = `New text`.
+            ELSEIF event = `GS1_128`.
+              temp3 = `(00)34012345000000002`.
+            ELSEIF event = `EAN13`.
+              temp3 = `400638133393`.
+            ELSE.
+              temp3 = `123456`.
+            ENDIF.
+            temp1-content = temp3.
+            INSERT temp1 INTO TABLE mt_elements.
           WHEN `REMOVE`.
             DELETE mt_elements WHERE marked = abap_true.
         ENDCASE.
@@ -69,7 +92,8 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
                       mime = `text/plain` filename = `label.svg.txt` ).
           ENDIF.
         ENDIF.
-      CATCH cx_root INTO DATA(error).
+        DATA error TYPE REF TO cx_root.
+      CATCH cx_root INTO error.
         mv_type = `Error`.
         mv_status = error->get_text( ).
         CLEAR: mv_zpl, mv_image, mv_svg.
@@ -82,10 +106,34 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
     mv_width = `100`.
     mv_height = `50`.
     mv_dpm = `8`.
-    mt_elements = VALUE #( ( kind = `TEXT` x = `4` y = `4` size = `6` content = `North warehouse` )
-                          ( kind = `TEXT` x = `4` y = `14` size = `4` content = `Bin 04 / A-17` )
-                          ( kind = `CODE128` x = `4` y = `23` size = `14` content = `47110086` )
-                          ( kind = `QR` x = `75` y = `22` size = `0.5` content = `47110086` ) ).
+    DATA temp2 LIKE mt_elements.
+    CLEAR temp2.
+    DATA temp3 LIKE LINE OF temp2.
+    temp3-kind = `TEXT`.
+    temp3-x = `4`.
+    temp3-y = `4`.
+    temp3-size = `6`.
+    temp3-content = `North warehouse`.
+    INSERT temp3 INTO TABLE temp2.
+    temp3-kind = `TEXT`.
+    temp3-x = `4`.
+    temp3-y = `14`.
+    temp3-size = `4`.
+    temp3-content = `Bin 04 / A-17`.
+    INSERT temp3 INTO TABLE temp2.
+    temp3-kind = `CODE128`.
+    temp3-x = `4`.
+    temp3-y = `23`.
+    temp3-size = `14`.
+    temp3-content = `47110086`.
+    INSERT temp3 INTO TABLE temp2.
+    temp3-kind = `QR`.
+    temp3-x = `75`.
+    temp3-y = `22`.
+    temp3-size = `0.5`.
+    temp3-content = `47110086`.
+    INSERT temp3 INTO TABLE temp2.
+    mt_elements = temp2.
   ENDMETHOD.
 
   METHOD refresh.
@@ -102,8 +150,12 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
     IF mt_elements IS INITIAL OR lines( mt_elements ) > 80.
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Add one to 80 elements.`.
     ENDIF.
-    DATA(label) = zabapdoc_cl_adoc_label=>create( width = width height = height resolution = CONV i( mv_dpm ) ).
-    LOOP AT mt_elements INTO DATA(item).
+    DATA temp4 TYPE i.
+    temp4 = mv_dpm.
+    DATA label TYPE REF TO zabapdoc_cl_adoc_label.
+    label = zabapdoc_cl_adoc_label=>create( width = width height = height resolution = temp4 ).
+    DATA item LIKE LINE OF mt_elements.
+    LOOP AT mt_elements INTO item.
       x = item-x.
       y = item-y.
       size = item-size.
@@ -129,9 +181,14 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD download.
-    DATA(uri) = |data:{ mime };base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64( content ) }|.
+    DATA uri TYPE string.
+    uri = |data:{ mime };base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64( content ) }|.
+    DATA temp5 TYPE string_table.
+    CLEAR temp5.
+    INSERT uri INTO TABLE temp5.
+    INSERT filename INTO TABLE temp5.
     client->follow_up_action( val = z2ui5_if_client=>cs_event-download_b64_file
-                              t_arg = VALUE string_table( ( uri ) ( filename ) ) ).
+                              t_arg = temp5 ).
   ENDMETHOD.
 
   METHOD view_display.
