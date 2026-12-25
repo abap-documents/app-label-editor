@@ -21,6 +21,11 @@ try {
   const visible = text => page.getByText(text, {exact: false}).first().waitFor({timeout: 90000});
   await page.goto(url, {waitUntil: "domcontentloaded"});
   await visible("4 elements");
+  // Replace from grid with nothing pasted says so and keeps the label.
+  await click("Replace from grid");
+  await page.getByText("Paste grid rows first", {exact: false}).first().waitFor({timeout: 15000});
+  await click("Preview");
+  await visible("4 elements");
   await click("Text");
   await visible("5 elements");
   async function checkExport(button, filename, signature) {

@@ -48,6 +48,9 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
               SPLIT row AT `;` INTO item-kind item-x item-y item-size item-content.
               INSERT item INTO TABLE items.
             ENDLOOP.
+            IF items IS INITIAL.
+              RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Paste grid rows first. The label is unchanged.`.
+            ENDIF.
             mt_elements = items.
           WHEN `TEXT` OR `QR` OR `CODE128` OR `GS1_128` OR `EAN13` OR `DATAMATRIX`.
             INSERT VALUE #( kind = event x = `2` y = `2` size = COND #( WHEN event = `QR` OR event = `DATAMATRIX` THEN `0.5` ELSE `4` )
