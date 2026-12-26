@@ -58,15 +58,16 @@ function check(rows,w,h){
 }
 for(const id of ["w","h"])el(id).onchange=()=>{
  if(!check(items,dimension("w"),dimension("h"))){el(id).value=el(id).defaultValue;say("Check dimensions and positions.")}
- else el(id).defaultValue=el(id).value;
+ else {el(id).defaultValue=el(id).value;el("profile").value=""}
  draw();
 };
 el("add").onclick=()=>{
  const next=[...items,[el("type").value,2,2,dimension("size"),el("value").value]];
  if(!check(next,dimension("w"),dimension("h")))return say("Check content and size. Use 1 to 80 characters without semicolons.");
- items=next;selected=items.length-1;draw();
+ items=next;group.clear();selected=items.length-1;draw();
 };
-el("remove").onclick=()=>{items.splice(selected,1);selected=0;draw()};
+el("remove").onclick=()=>{items=items.filter((row,i)=>i!==selected&&!group.has(row));group.clear();selected=0;draw()};
+el("dpi").onchange=()=>{el("profile").value=""};
 el("save").onclick=()=>download("label.json",JSON.stringify({w:dimension("w"),h:dimension("h"),dpi:dimension("dpi"),items},null,2));
 el("file").onchange=async e=>{
  try{
@@ -74,7 +75,7 @@ el("file").onchange=async e=>{
   const {w,h,dpi,items:rows}=JSON.parse(await file.text());
   if(!check(rows,w,h)||![8,12,24].includes(dpi))throw Error();
   for(const [k,v] of Object.entries({w,h,dpi}))el(k).defaultValue=el(k).value=v;
-  items=rows;selected=0;draw();
+  items=rows;group.clear();selected=0;el("profile").value="";draw();
  }catch{say("Invalid layout file")}
 };
 el("copy").onclick=async()=>{el("rows").select();try{await navigator.clipboard.writeText(el("rows").value);say("Copied")}catch{say("Copy the selected rows manually.")}};

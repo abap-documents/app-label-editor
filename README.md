@@ -2,8 +2,8 @@
 
 [Open the browser demo](https://abap-documents.github.io/app-label-editor/) · No SAP login required. Reload to reset the example.
 
-Edit a label in millimetres. Add text, Code 128 and QR elements, change
-their positions and size, or mark rows for removal. Choose **Preview** to
+Edit a label in millimetres. Add text, Code 128, GS1-128, EAN-13, QR and
+Data Matrix elements, change their positions and size, or mark rows for removal. Choose **Preview** to
 regenerate the SVG and ZPL. Export ZPL or SVG source. The SVG is a layout aid.
 Verify barcode readability on the printer before using a label.
 
@@ -33,10 +33,19 @@ the revisions in [.github/upstream.json](.github/upstream.json) under
 app's ABAP Unit tests on the transpiled framework. Run `npm run test:unit`
 to repeat just the ABAP tests.
 
+[abaplint.jsonc](abaplint.jsonc) lists every rule of abaplint. The compatibility check
+reads it as plain JSON and applies it to the 7.02 source as well, so the reasons for
+the rules that are off or limited stand here:
+
+- `local_variable_names`, `method_parameter_names`: they ask for prefixes. Variables and parameters have none here, `no_prefixes` checks that. The attributes keep `mv_` and `mt_`, as `class_attribute_names` asks, and the types `ty_`.
+- `no_public_attributes`: abap2UI5 binds the public attributes of an app to the view.
+- `line_break_multiple_parameters`, `keep_single_parameter_on_one_line`: they contradict the layout of the view builder chains, one call per line.
+- `prefer_raise_exception_new`: `RAISE EXCEPTION NEW` needs ABAP 7.52.
+
 ## Browser demo
 
-The [PDF editor](https://github.com/abap-documents/app-pdf-form-editor) provides
-the browser bootstrap and webpack configuration (MIT, see web/LICENSE).
+The browser bootstrap and webpack configuration were first written for the
+[PDF editor](https://github.com/abap-documents/app-pdf-form-editor) (MIT, see web/LICENSE).
 The ABAP runs in the tab using an in-memory database. OpenUI5 loads from
 its CDN. Use sample data and download any results before refreshing.
 
@@ -69,14 +78,16 @@ Open this editor from a [Studio project](https://abap-documents.github.io/app-do
 
 Move groups on a grid, inspect approximate collisions and export numbered JSON batches. [Tools](https://abap-documents.github.io/app-label-editor/tools.html)
 
-## 0.3.0
+Apply stock presets, align selected elements and bind JSON rows in the grid. Open the layout directly in the editor.
 
-Apply stock presets, align selected elements and bind JSON rows in the grid. Open the layout directly in the editor. Return processed editor fields to the originating Studio project.
+### Return to Studio
+
+The editor returns its processed fields to the Studio project it was opened from.
 
 Use Preview or another editor action before choosing Return snapshot to Studio. The browser sends the latest processed field values back to the same tab, not an uploaded file. Save a project revision there. The standalone editor never creates a return transfer.
 
-## 0.4.0
+### Tools menu
 
-Add a tools menu, navigation between editors and local text undo and redo.
+The menu of the browser demo leads to the other editors and offers undo and redo of text input.
 
 Use Alt+M to open the menu. Alt+Z and Alt+Y step through the last 50 text input events on still-mounted fields. Re-rendered controls, files and server actions are outside that history. Process the edited data with Preview before returning to Studio. Menu links open separate tabs.

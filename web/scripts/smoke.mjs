@@ -50,6 +50,15 @@ try {
   await page.evaluate(app => sessionStorage.setItem("adoc.transfer." + app, JSON.stringify({
     project: {name: "Smoke"}, title: "Smoke", buyer: "Example", number: "42", rows: "Pump;2;", source: "Hello", until: Date.now()+60000
   })), "z2ui5_cl_label_editor");
+  // Delete selected removes every highlighted element; a size set by hand leaves the stock.
+  await page.locator("#board button").nth(0).click();
+  await page.locator("#board button").nth(1).click({modifiers: ["Shift"]});
+  assert.equal(await page.locator("#board .active").count(), 2);
+  await click("Delete selected");
+  assert.equal(await page.locator("#board button").count(), 2);
+  await page.fill("#w", "90");
+  await page.locator("#w").blur();
+  assert.equal(await page.inputValue("#profile"), "");
   await page.goto(url, {waitUntil: "domcontentloaded"});
   await page.getByText("Return snapshot to Studio", {exact:true}).waitFor({timeout:90000});
   await page.getByText('Tools · Alt+M',{exact:true}).waitFor();

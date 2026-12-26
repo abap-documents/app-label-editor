@@ -10,6 +10,12 @@ The tools package is taken at the commit where the menu also opens with the Opti
 
 Built with abap-label 0.6.1: a `>` in a Code 128 barcode is printed as one.
 
+Rows pasted with Windows line ends no longer keep the carriage return in the content, and an unknown type is reported with its row and the types there are.
+
+The layout grid deletes every highlighted element, not only the last one. Its printer stock changes to Custom when the size or the resolution is changed by hand or a layout file is opened.
+
+abaplint 2.120.154 with every rule that fits the code. The README lists the ones that are off and why.
+
 ## 0.5.0
 
 Add an explicit return option for the most recently rendered label.zpl in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.
