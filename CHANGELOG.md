@@ -20,6 +20,8 @@ Closing the file dialog of the layout grid without a file says nothing. It said 
 
 abaplint 2.120.154 with every rule that fits the code. The README lists the ones that are off and why.
 
+GS1-128 data with a wrong check digit, length or date is refused, and the preview shows a QR code 10 dots lower, where two independent renderers of the printer language draw it.
+
 ## 0.5.0
 
 Add an explicit return option for the most recently rendered label.zpl in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.
