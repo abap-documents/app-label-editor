@@ -1,7 +1,7 @@
 {
   "name": "app-label-editor",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.5.1",
   "description": "Label Editor",
   "scripts": {
     "prepare:deps": "adoc-app-deps",
