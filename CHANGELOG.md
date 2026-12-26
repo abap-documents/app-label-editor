@@ -1,5 +1,13 @@
 # Changes
 
+## 0.5.2
+
+The layout grid works with the keyboard alone: Enter selects an element, Shift + Enter another one, and the arrow keys move them. Elements could only be selected and moved with a pointer, so without one only the last added element could be deleted.
+
+A message of the layout grid, such as "Invalid layout file", ends with the next action that works.
+
+A screen reader names every field by its label, and a click on a label goes to its field. The labels stood above the fields without a connection.
+
 ## 0.5.1
 
 English only. The tools menu has no language button and no German texts. Its HTML link opens the email frame of the Text Block Editor.

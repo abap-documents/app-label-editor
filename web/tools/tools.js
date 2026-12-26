@@ -26,13 +26,28 @@ function draw(){
   const b=document.createElement("button");
   b.textContent=row[0]+" "+row[4];
   b.className=group.has(row)||i===selected?"active":"";
+  b.setAttribute("aria-pressed",String(!!b.className));
   function place(){
    b.style.left=row[1]*100/w+"%";b.style.top=row[2]*100/h+"%";
    el("rows").value=items.map(x=>x.join(";")).join("\n");
   }
-  b.onpointerdown=e=>{
-   if(!e.shiftKey)group.clear();else if(items[selected])group.add(items[selected]);
+  function select(more){
+   if(!more)group.clear();else if(items[selected])group.add(items[selected]);
    group.add(row);
+  }
+  // Enter or Space; a pointer is handled below and reports a count of clicks
+  b.onclick=e=>{if(e.detail)return;select(e.shiftKey);selected=i;draw();board.children[i].focus()};
+  b.onkeydown=e=>{
+   const move={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+   if(!move)return;
+   e.preventDefault();
+   if(!group.has(row)){select(false);selected=i}
+   const [dx,dy]=move.map(n=>n*dimension("snap")),rows=items.filter(r=>group.has(r));
+   if(rows.every(r=>r[1]+dx>=0&&r[1]+dx<w&&r[2]+dy>=0&&r[2]+dy<h))for(const r of rows){r[1]+=dx;r[2]+=dy}
+   draw();board.children[i].focus();
+  };
+  b.onpointerdown=e=>{
+   select(e.shiftKey);
    const moving=items.map((r,j)=>({r,j,x:r[1],y:r[2]})).filter(v=>group.has(v.r));
    b.setPointerCapture(e.pointerId);selected=i;
    const x=e.clientX,y=e.clientY,a=row[1],c=row[2];
@@ -58,13 +73,13 @@ function check(rows,w,h){
 }
 for(const id of ["w","h"])el(id).onchange=()=>{
  if(!check(items,dimension("w"),dimension("h"))){el(id).value=el(id).defaultValue;say("Check dimensions and positions.")}
- else {el(id).defaultValue=el(id).value;el("profile").value=""}
+ else {el(id).defaultValue=el(id).value;el("profile").value="";say("")}
  draw();
 };
 el("add").onclick=()=>{
  const next=[...items,[el("type").value,2,2,dimension("size"),el("value").value]];
  if(!check(next,dimension("w"),dimension("h")))return say("Check content and size. Use 1 to 80 characters without semicolons.");
- items=next;group.clear();selected=items.length-1;draw();
+ items=next;group.clear();selected=items.length-1;draw();say("");
 };
 el("remove").onclick=()=>{items=items.filter((row,i)=>i!==selected&&!group.has(row));group.clear();selected=0;draw()};
 el("dpi").onchange=()=>{el("profile").value=""};
@@ -78,7 +93,7 @@ el("file").onchange=async e=>{
   const {w,h,dpi,items:rows}=JSON.parse(await file.text());
   if(!check(rows,w,h)||![8,12,24].includes(dpi))throw Error();
   for(const [k,v] of Object.entries({w,h,dpi}))el(k).defaultValue=el(k).value=v;
-  items=rows;group.clear();selected=0;el("profile").value="";draw();
+  items=rows;group.clear();selected=0;el("profile").value="";draw();say("");
  }catch{say("Invalid layout file")}
 };
 el("copy").onclick=async()=>{el("rows").select();try{await navigator.clipboard.writeText(el("rows").value);say("Copied")}catch{say("Copy the selected rows manually.")}};
