@@ -26,6 +26,12 @@ try {
   await page.getByText("Paste grid rows first", {exact: false}).first().waitFor({timeout: 15000});
   await click("Preview");
   await visible("4 elements");
+  // Rows the label cannot be made of are refused; the label and its picture stay.
+  await page.getByPlaceholder("Paste grid rows", {exact: false}).fill("TEXT;4;4;5;Good\nDear customer");
+  await click("Replace from grid");
+  await visible("The label is unchanged. ");
+  await click("Preview");
+  await visible("4 elements");
   await click("Text");
   await visible("5 elements");
   async function checkExport(button, filename, signature) {
@@ -40,6 +46,10 @@ try {
   await page.goto(url+"tools.html");
   await click("Add element");
   assert.match(await page.inputValue("#rows"),/Delivery/);
+  // A file dialog closed without a file says nothing.
+  await page.locator("#file").evaluate(input => {input.value = ""; input.dispatchEvent(new Event("change"))});
+  await page.waitForTimeout(200);
+  assert.doesNotMatch(await page.innerText("#status"), /Invalid/);
   await page.selectOption("#profile","100,150,12");
   assert.equal(await page.inputValue("#dpi"),"12");
   await page.fill("#value","{SKU}");

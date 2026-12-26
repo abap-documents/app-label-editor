@@ -70,8 +70,11 @@ el("remove").onclick=()=>{items=items.filter((row,i)=>i!==selected&&!group.has(r
 el("dpi").onchange=()=>{el("profile").value=""};
 el("save").onclick=()=>download("label.json",JSON.stringify({w:dimension("w"),h:dimension("h"),dpi:dimension("dpi"),items},null,2));
 el("file").onchange=async e=>{
+ // a dialog closed without a file changes nothing, and the same file can be chosen again
+ const file=e.target.files[0];if(!file)return;
+ e.target.value="";
  try{
-  const file=e.target.files[0];if(file.size>50000)throw Error();
+  if(file.size>50000)throw Error();
   const {w,h,dpi,items:rows}=JSON.parse(await file.text());
   if(!check(rows,w,h)||![8,12,24].includes(dpi))throw Error();
   for(const [k,v] of Object.entries({w,h,dpi}))el(k).defaultValue=el(k).value=v;
