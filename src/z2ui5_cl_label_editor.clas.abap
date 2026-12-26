@@ -216,21 +216,27 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
         )->a( n = `headerText` v = `Label preview` ).
     left->tag( `Label`
         )->a( n = `text` v = `Width (mm)`
+        )->a( n = `labelFor` v = `width`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     left->tag( `Input`
+        )->a( n = `id` v = `width`
         )->a( n = `value` v = client->_bind( mv_width ) ).
     left->tag( `Label`
         )->a( n = `text` v = `Height (mm)`
+        )->a( n = `labelFor` v = `height`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     left->tag( `Input`
+        )->a( n = `id` v = `height`
         )->a( n = `value` v = client->_bind( mv_height ) ).
     left->tag( `Label`
         )->a( n = `text` v = `Print resolution`
+        )->a( n = `labelFor` v = `resolution`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     DATA(picker) = left->ele( `Select`
+        )->a( n = `id` v = `resolution`
         )->a( n = `selectedKey` v = client->_bind( mv_dpm )
         )->a( n = `width` v = `100%` ).
     picker->tag( n = `Item` ns = `core`
@@ -328,9 +334,11 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
         )->a( n = `densityAware` v = `false` ).
     right->tag( `Label`
         )->a( n = `text` v = `ZPL output`
+        )->a( n = `labelFor` v = `zpl`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     right->tag( `TextArea`
+        )->a( n = `id` v = `zpl`
         )->a( n = `value` v = client->_bind( mv_zpl )
         )->a( n = `width` v = `100%`
         )->a( n = `rows` v = `11`

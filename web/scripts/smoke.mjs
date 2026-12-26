@@ -21,6 +21,9 @@ try {
   const visible = text => page.getByText(text, {exact: false}).first().waitFor({timeout: 90000});
   await page.goto(url, {waitUntil: "domcontentloaded"});
   await visible("4 elements");
+  // Every field has the name its label shows.
+  for (const [role, name] of [["textbox", "Width (mm)"], ["textbox", "Height (mm)"], ["combobox", "Print resolution"], ["textbox", "ZPL output"]])
+    assert.equal(await page.getByRole(role, {name, exact: true}).count(), 1, name);
   // Replace from grid with nothing pasted says so and keeps the label.
   await click("Replace from grid");
   await page.getByText("Paste grid rows first", {exact: false}).first().waitFor({timeout: 15000});
@@ -46,6 +49,19 @@ try {
   await page.goto(url+"tools.html");
   await click("Add element");
   assert.match(await page.inputValue("#rows"),/Delivery/);
+  // The keyboard alone selects an element and moves it.
+  await page.locator("#board button").nth(1).focus();
+  await page.keyboard.press("Enter");
+  assert.deepEqual(await page.locator("#board button").evaluateAll(all => all.map(b => b.getAttribute("aria-pressed"))), ["false", "true", "false"]);
+  await page.keyboard.press("ArrowRight");await page.keyboard.press("ArrowDown");
+  assert.equal((await page.inputValue("#rows")).split("\n")[1], "QR;5;17;0.5;4711");
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), "QR 4711");
+  // A message ends with the next element that is added.
+  await page.fill("#value", "");await click("Add element");
+  assert.match(await page.innerText("#status"), /Check content/);
+  await page.fill("#value", "Extra");await click("Add element");
+  assert.equal(await page.innerText("#status"), "");
+  await click("Delete selected");
   // A file dialog closed without a file says nothing.
   await page.locator("#file").evaluate(input => {input.value = ""; input.dispatchEvent(new Event("change"))});
   await page.waitForTimeout(200);
