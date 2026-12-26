@@ -4,12 +4,12 @@ CLASS z2ui5_cl_label_editor DEFINITION PUBLIC FINAL CREATE PUBLIC.
     DATA mv_status TYPE string.
     DATA mv_type TYPE string.
     TYPES: BEGIN OF ty_element,
-             kind TYPE string,
-             x TYPE string,
-             y TYPE string,
-             size TYPE string,
+             kind    TYPE string,
+             x       TYPE string,
+             y       TYPE string,
+             size    TYPE string,
              content TYPE string,
-             marked TYPE abap_bool,
+             marked  TYPE abap_bool,
            END OF ty_element.
     DATA mt_elements TYPE STANDARD TABLE OF ty_element WITH EMPTY KEY.
     DATA mv_width TYPE string.
@@ -23,9 +23,15 @@ CLASS z2ui5_cl_label_editor DEFINITION PUBLIC FINAL CREATE PUBLIC.
     DATA client TYPE REF TO z2ui5_if_client.
     DATA mv_svg TYPE string.
     METHODS example.
+    METHODS import_rows.
     METHODS refresh.
+    METHODS add_element IMPORTING label TYPE REF TO zabapdoc_cl_adoc_label
+                                  item  TYPE ty_element
+                                  row   TYPE i.
     METHODS view_display.
-    METHODS download IMPORTING content TYPE xstring mime TYPE string filename TYPE string.
+    METHODS download IMPORTING content  TYPE xstring
+                               mime     TYPE string
+                               filename TYPE string.
 
 ENDCLASS.
 
@@ -39,23 +45,14 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
         ENDIF.
         CASE event.
           WHEN `IMPORT`.
-            DATA rows TYPE string_table.
-            DATA items LIKE mt_elements.
-            DATA item LIKE LINE OF items.
-            SPLIT mv_layout AT |\n| INTO TABLE rows.
-            LOOP AT rows INTO DATA(row) WHERE table_line IS NOT INITIAL.
-              CLEAR item.
-              SPLIT row AT `;` INTO item-kind item-x item-y item-size item-content.
-              INSERT item INTO TABLE items.
-            ENDLOOP.
-            IF items IS INITIAL.
-              RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Paste grid rows first. The label is unchanged.`.
-            ENDIF.
-            mt_elements = items.
+            import_rows( ).
           WHEN `TEXT` OR `QR` OR `CODE128` OR `GS1_128` OR `EAN13` OR `DATAMATRIX`.
-            INSERT VALUE #( kind = event x = `2` y = `2` size = COND #( WHEN event = `QR` OR event = `DATAMATRIX` THEN `0.5` ELSE `4` )
-                            content = COND #( WHEN event = `TEXT` THEN `New text`
-                            WHEN event = `GS1_128` THEN `(00)34012345000000002` WHEN event = `EAN13` THEN `400638133393` ELSE `123456` ) ) INTO TABLE mt_elements.
+            INSERT VALUE #( kind = event x = `2` y = `2`
+                            size = SWITCH #( event WHEN `QR` OR `DATAMATRIX` THEN `0.5` ELSE `4` )
+                            content = SWITCH #( event WHEN `TEXT` THEN `New text`
+                                                      WHEN `GS1_128` THEN `(00)34012345000000002`
+                                                      WHEN `EAN13` THEN `400638133393`
+                                                      ELSE `123456` ) ) INTO TABLE mt_elements.
           WHEN `REMOVE`.
             DELETE mt_elements WHERE marked = abap_true.
         ENDCASE.
@@ -91,14 +88,25 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
                           ( kind = `QR` x = `75` y = `22` size = `0.5` content = `47110086` ) ).
   ENDMETHOD.
 
+  METHOD import_rows.
+    DATA rows TYPE string_table.
+    DATA item TYPE ty_element.
+    DATA items LIKE mt_elements.
+    SPLIT replace( val = mv_layout sub = |\r| with = `` occ = 0 ) AT |\n| INTO TABLE rows.
+    LOOP AT rows ASSIGNING FIELD-SYMBOL(<row>) WHERE table_line IS NOT INITIAL.
+      CLEAR item.
+      SPLIT <row> AT `;` INTO item-kind item-x item-y item-size item-content.
+      INSERT item INTO TABLE items.
+    ENDLOOP.
+    IF items IS INITIAL.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Paste grid rows first. The label is unchanged.`.
+    ENDIF.
+    mt_elements = items.
+  ENDMETHOD.
+
   METHOD refresh.
-    DATA width TYPE zabapdoc_cl_adoc_label=>ty_mm.
-    DATA height TYPE zabapdoc_cl_adoc_label=>ty_mm.
-    DATA size TYPE zabapdoc_cl_adoc_label=>ty_mm.
-    DATA x TYPE zabapdoc_cl_adoc_label=>ty_mm.
-    DATA y TYPE zabapdoc_cl_adoc_label=>ty_mm.
-    width = mv_width.
-    height = mv_height.
+    DATA(width) = CONV zabapdoc_cl_adoc_label=>ty_mm( mv_width ).
+    DATA(height) = CONV zabapdoc_cl_adoc_label=>ty_mm( mv_height ).
     IF width <= 0 OR width > 500 OR height <= 0 OR height > 500.
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Label width and height must be between 0.01 and 500 mm.`.
     ENDIF.
@@ -106,64 +114,56 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Add one to 80 elements.`.
     ENDIF.
     DATA(label) = zabapdoc_cl_adoc_label=>create( width = width height = height resolution = CONV i( mv_dpm ) ).
-    LOOP AT mt_elements INTO DATA(item).
-      x = item-x.
-      y = item-y.
-      size = item-size.
-      IF x < 0 OR y < 0 OR x >= width OR y >= height OR size <= 0 OR item-content IS INITIAL OR strlen( item-content ) > 500.
-        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = |Check position, size and content of row { sy-tabix }|.
-      ENDIF.
-      CASE item-kind.
-        WHEN `TEXT`.
-          label->text( x = x y = y height = size text = item-content ).
-        WHEN `CODE128` OR `GS1_128` OR `EAN13`.
-          label->barcode( type = item-kind x = x y = y height = size data = item-content ).
-        WHEN `QR` OR `DATAMATRIX`.
-          label->barcode( type = item-kind x = x y = y module = size data = item-content ).
-        WHEN OTHERS.
-          RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Unknown label element`.
-      ENDCASE.
+    LOOP AT mt_elements ASSIGNING FIELD-SYMBOL(<item>).
+      add_element( label = label item = <item> row = sy-tabix ).
     ENDLOOP.
     mv_zpl = label->render( ).
     mv_svg = label->preview( ).
-    mv_image = `data:image/svg+xml;base64,` && z2ui5_cl_utk_util_context=>conv_encode_x_base64(
-        z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( mv_svg ) ).
+    mv_image = |data:image/svg+xml;base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64(
+        z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( mv_svg ) ) }|.
     mv_status = |{ mv_width } x { mv_height } mm / { mv_dpm } dots per mm / { lines( mt_elements ) } elements. Verify the print on your device.|.
+  ENDMETHOD.
+
+  METHOD add_element.
+    DATA(width) = CONV zabapdoc_cl_adoc_label=>ty_mm( mv_width ).
+    DATA(height) = CONV zabapdoc_cl_adoc_label=>ty_mm( mv_height ).
+    DATA(x) = CONV zabapdoc_cl_adoc_label=>ty_mm( item-x ).
+    DATA(y) = CONV zabapdoc_cl_adoc_label=>ty_mm( item-y ).
+    DATA(size) = CONV zabapdoc_cl_adoc_label=>ty_mm( item-size ).
+    IF x < 0 OR y < 0 OR x >= width OR y >= height OR size <= 0 OR item-content IS INITIAL OR strlen( item-content ) > 500.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = |Check position, size and content of row { row }|.
+    ENDIF.
+    CASE item-kind.
+      WHEN `TEXT`.
+        label->text( x = x y = y height = size text = item-content ).
+      WHEN `CODE128` OR `GS1_128` OR `EAN13`.
+        label->barcode( type = item-kind x = x y = y height = size data = item-content ).
+      WHEN `QR` OR `DATAMATRIX`.
+        label->barcode( type = item-kind x = x y = y module = size data = item-content ).
+      WHEN OTHERS.
+        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = |Unknown type { item-kind } in row { row }. Use TEXT, CODE128, GS1_128, EAN13, QR or DATAMATRIX.|.
+    ENDCASE.
   ENDMETHOD.
 
   METHOD download.
     DATA(uri) = |data:{ mime };base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64( content ) }|.
-    client->follow_up_action( val = z2ui5_if_client=>cs_event-download_b64_file
+    client->follow_up_action( val   = z2ui5_if_client=>cs_event-download_b64_file
                               t_arg = VALUE string_table( ( uri ) ( filename ) ) ).
   ENDMETHOD.
 
   METHOD view_display.
-    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA node TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA bar TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA body TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA grid TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA left TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA right TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA picker TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA tools TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA list TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA cell TYPE REF TO z2ui5_cl_ui5_view_builder.
-
-    view = z2ui5_cl_ui5_view_builder=>factory( )->ele( n = `View` ns = `mvc`
+    DATA(view) = z2ui5_cl_ui5_view_builder=>factory( )->ele( n = `View` ns = `mvc`
         )->a( n = `xmlns` v = `sap.m`
         )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
         )->a( n = `xmlns:core` v = `sap.ui.core`
         )->a( n = `xmlns:l` v = `sap.ui.layout`
         )->a( n = `displayBlock` v = `true`
         )->a( n = `height` v = `100%` ).
-    page = view->ele( `Page`
+    DATA(page) = view->ele( `Page`
         )->a( n = `title` v = `Label Editor`
         )->a( n = `showNavButton` b = client->check_app_prev_stack( )
         )->a( n = `navButtonPress` v = client->_event_nav_app_leave( ) ).
-    node = page->ele( `subHeader` ).
-    bar = node->ele( `OverflowToolbar` ).
+    DATA(bar) = page->ele( `subHeader` )->ele( `OverflowToolbar` ).
     bar->tag( `Button`
         )->a( n = `text` v = `Example`
         )->a( n = `press` v = client->_event( `EXAMPLE` )
@@ -185,21 +185,21 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
     bar->tag( `Link` )->a( n = `text` v = `Studio` )->a( n = `href` v = `https://abap-documents.github.io/app-document-studio/` )->a( n = `target` v = `_blank` ).
     bar->tag( `Link` )->a( n = `text` v = `Docs` )->a( n = `href` v = `https://abap-documents.github.io/docs/` )->a( n = `target` v = `_blank` ).
     bar->tag( `Link` )->a( n = `text` v = `Layout grid` )->a( n = `href` v = `https://abap-documents.github.io/app-label-editor/tools.html` )->a( n = `target` v = `_blank` ).
-    body = page->ele( `VBox`
+    DATA(body) = page->ele( `VBox`
         )->a( n = `class` v = `sapUiResponsiveContentPadding` ).
     body->tag( `MessageStrip`
         )->a( n = `text` v = client->_bind( mv_status )
         )->a( n = `type` v = client->_bind( mv_type )
         )->a( n = `showIcon` v = `true`
         )->a( n = `class` v = `sapUiSmallMarginBottom` ).
-    grid = body->ele( n = `Grid` ns = `l`
+    DATA(grid) = body->ele( n = `Grid` ns = `l`
         )->a( n = `defaultSpan` v = `XL6 L6 M12 S12`
         )->a( n = `hSpacing` v = `1`
         )->a( n = `vSpacing` v = `1`
         )->a( n = `containerQuery` v = `true` ).
-    left = grid->ele( `Panel`
+    DATA(left) = grid->ele( `Panel`
         )->a( n = `headerText` v = `Media and elements` ).
-    right = grid->ele( `Panel`
+    DATA(right) = grid->ele( `Panel`
         )->a( n = `headerText` v = `Label preview` ).
     left->tag( `Label`
         )->a( n = `text` v = `Width (mm)`
@@ -217,7 +217,7 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
         )->a( n = `text` v = `Print resolution`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
-    picker = left->ele( `Select`
+    DATA(picker) = left->ele( `Select`
         )->a( n = `selectedKey` v = client->_bind( mv_dpm )
         )->a( n = `width` v = `100%` ).
     picker->tag( n = `Item` ns = `core`
@@ -231,7 +231,7 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
         )->a( n = `text` v = `24 dots/mm (610 dpi)` ).
     left->tag( `TextArea` )->a( n = `value` v = client->_bind( mv_layout ) )->a( n = `placeholder` v = `Paste grid rows (kind, x, y, size, content separated by semicolons)` )->a( n = `width` v = `100%` ).
     left->tag( `Button` )->a( n = `text` v = `Replace from grid` )->a( n = `press` v = client->_event( `IMPORT` ) ).
-    tools = left->ele( `OverflowToolbar` ).
+    DATA(tools) = left->ele( `OverflowToolbar` ).
     tools->tag( `Button`
         )->a( n = `text` v = `Text`
         )->a( n = `press` v = client->_event( `TEXT` )
@@ -253,13 +253,13 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
         )->a( n = `icon` v = `sap-icon://delete` ).
     left->tag( `Text`
         )->a( n = `text` v = `Coordinates from top left in mm. Size is height for text and bars, module width for QR and Data Matrix.` ).
-    list = left->ele( `Table`
+    DATA(list) = left->ele( `Table`
         )->a( n = `items` v = client->_bind( mt_elements )
         )->a( n = `noDataText` v = `No entries`
         )->a( n = `growing` v = `true`
         )->a( n = `growingThreshold` v = `30` ).
-    node = list->ele( `columns` ).
-    cell = node->ele( `Column` ).
+    DATA(node) = list->ele( `columns` ).
+    DATA(cell) = node->ele( `Column` ).
     cell->tag( `Text`
         )->a( n = `text` v = `Content` ).
     cell = node->ele( `Column`
