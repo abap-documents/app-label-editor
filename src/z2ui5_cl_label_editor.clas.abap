@@ -72,7 +72,9 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
       CATCH cx_root INTO DATA(error).
         mv_type = `Error`.
         mv_status = error->get_text( ).
-        CLEAR: mv_zpl, mv_image, mv_svg.
+        IF event <> `IMPORT`.
+          CLEAR: mv_zpl, mv_image, mv_svg.
+        ENDIF.
     ENDTRY.
 
     view_display( ).
@@ -101,7 +103,18 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
     IF items IS INITIAL.
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Paste grid rows first. The label is unchanged.`.
     ENDIF.
+    " rows the label cannot be made of do not replace the ones on screen
+    DATA(before) = mt_elements.
     mt_elements = items.
+    TRY.
+        refresh( ).
+      CATCH cx_root INTO DATA(error).
+        mt_elements = before.
+        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+          EXPORTING
+            val      = `The label is unchanged.`
+            previous = error.
+    ENDTRY.
   ENDMETHOD.
 
   METHOD refresh.

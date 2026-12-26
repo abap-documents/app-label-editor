@@ -14,6 +14,10 @@ Rows pasted with Windows line ends no longer keep the carriage return in the con
 
 The layout grid deletes every highlighted element, not only the last one. Its printer stock changes to Custom when the size or the resolution is changed by hand or a layout file is opened.
 
+Replace from grid refuses rows the label cannot be made of and keeps the label with its picture. Any text replaced the elements before the error was shown.
+
+Closing the file dialog of the layout grid without a file says nothing. It said "Invalid layout file". The same file can be opened again.
+
 abaplint 2.120.154 with every rule that fits the code. The README lists the ones that are off and why.
 
 ## 0.5.0

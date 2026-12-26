@@ -6,7 +6,9 @@ CLASS ltcl_app DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
     METHODS example FOR TESTING.
     METHODS grid_rows FOR TESTING.
     METHODS grid_without_rows FOR TESTING.
+    METHODS grid_refused FOR TESTING.
     METHODS unknown_type FOR TESTING.
+    METHODS assert_refused IMPORTING layout TYPE string.
 ENDCLASS.
 
 CLASS ltcl_app IMPLEMENTATION.
@@ -51,6 +53,32 @@ CLASS ltcl_app IMPLEMENTATION.
       CATCH z2ui5_cx_utk_util_error.
         cl_abap_unit_assert=>assert_equals( act = lines( app->mt_elements ) exp = 4 ).
     ENDTRY.
+  ENDMETHOD.
+
+  METHOD grid_refused.
+    " text from elsewhere, a position that is no number, an anchor outside, content the barcode refuses
+    assert_refused( `Dear customer` ).
+    assert_refused( `TEXT;a;4;5;Bin` ).
+    assert_refused( `TEXT;4;400;5;Bin` ).
+    assert_refused( `EAN13;4;4;5;Bin` ).
+  ENDMETHOD.
+
+  METHOD assert_refused.
+    DATA(app) = NEW z2ui5_cl_label_editor( ).
+    app->example( ).
+    app->refresh( ).
+    DATA(before) = app->mt_elements.
+    DATA(zpl) = app->mv_zpl.
+    app->mv_layout = |TEXT;4;4;5;Good\n{ layout }|.
+    TRY.
+        app->import_rows( ).
+        cl_abap_unit_assert=>fail( layout ).
+      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+        " the reason follows
+        cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = `The label is unchanged.+*` ).
+    ENDTRY.
+    cl_abap_unit_assert=>assert_equals( act = app->mt_elements exp = before ).
+    cl_abap_unit_assert=>assert_equals( act = app->mv_zpl exp = zpl ).
   ENDMETHOD.
 
   METHOD unknown_type.
