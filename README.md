@@ -18,7 +18,7 @@ own package. The links point to the revisions used for verification.
 
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5/tree/24a7703b76542c03cdf1b88826843f39f2b34adf)
 - [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit/tree/c5ce28796af47fb71d4bfbec6ece95b40ee49ef9)
-- [abap-label](https://github.com/abap-documents/abap-label/tree/f355c4ee0caf8cbbd2a8b5ec199685f95cb184a5)
+- [abap-label](https://github.com/abap-documents/abap-label/tree/6855cd3dfc9d8baba155f93512794f634ba82a15)
 
 Open `?app_start=z2ui5_cl_label_editor` on your abap2UI5 endpoint.
 Choose **Example** to replace the current work with the sample. Edits live

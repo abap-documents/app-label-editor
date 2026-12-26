@@ -8,6 +8,8 @@ Replace from grid with nothing pasted keeps the label and says "Paste grid rows 
 
 The tools package is taken at the commit where the menu also opens with the Option key of a Mac (Option+M, Z and Y arrive there as µ, Ω and ¥), where `adoc-app-deps` stops when `package.json` and `web/package.json` name it at different commits, and where the unit tests no longer run the copy of `src` a page build left in `.deps`.
 
+Built with abap-label 0.6.1: a `>` in a Code 128 barcode is printed as one.
+
 ## 0.5.0
 
 Add an explicit return option for the most recently rendered label.zpl in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.
