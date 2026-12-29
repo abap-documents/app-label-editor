@@ -35,6 +35,19 @@ try {
   await visible("The label is unchanged. ");
   await click("Preview");
   await visible("4 elements");
+  // A size that is no number says which row it is, and how a number is written.
+  const width = page.getByRole("textbox", {name: "Width (mm)", exact: true});
+  await width.fill("62,5");
+  await click("Preview");
+  await visible("like 62.5.");
+  await width.fill("100");
+  await click("EAN-13");
+  await visible("5 elements");
+  await page.locator('.sapMLIB input[value="400638133393"]').fill("no digits");
+  await click("Preview");
+  await visible("Row 5 is refused.");
+  await click("Example");
+  await visible("4 elements");
   await click("Text");
   await visible("5 elements");
   async function checkExport(button, filename, signature) {
