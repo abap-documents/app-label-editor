@@ -2,6 +2,10 @@
 
 ## 0.5.2
 
+A message names the row it is about. When a barcode refuses its content, the message was that of the library alone, and with up to 80 elements nothing said which one was meant.
+
+A size or position that is no number, such as 62,5, is reported with an example instead of the raw text of the conversion error.
+
 The layout grid works with the keyboard alone: Enter selects an element, Shift + Enter another one, and the arrow keys move them. Elements could only be selected and moved with a pointer, so without one only the last added element could be deleted.
 
 A message of the layout grid, such as "Invalid layout file", ends with the next action that works.

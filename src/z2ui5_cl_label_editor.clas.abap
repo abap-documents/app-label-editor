@@ -25,6 +25,7 @@ CLASS z2ui5_cl_label_editor DEFINITION PUBLIC FINAL CREATE PUBLIC.
     METHODS example.
     METHODS import_rows.
     METHODS refresh.
+    METHODS millimetres IMPORTING val TYPE string RETURNING VALUE(result) TYPE zabapdoc_cl_adoc_label=>ty_mm.
     METHODS add_element IMPORTING label TYPE REF TO zabapdoc_cl_adoc_label
                                   item  TYPE ty_element
                                   row   TYPE i.
@@ -118,10 +119,10 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD refresh.
-    DATA(width) = CONV zabapdoc_cl_adoc_label=>ty_mm( mv_width ).
-    DATA(height) = CONV zabapdoc_cl_adoc_label=>ty_mm( mv_height ).
+    DATA(width) = millimetres( mv_width ).
+    DATA(height) = millimetres( mv_height ).
     IF width <= 0 OR width > 500 OR height <= 0 OR height > 500.
-      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Label width and height must be between 0.01 and 500 mm.`.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Label width and height must be numbers between 0.01 and 500 mm, like 62.5.`.
     ENDIF.
     IF mt_elements IS INITIAL OR lines( mt_elements ) > 80.
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Add one to 80 elements.`.
@@ -137,25 +138,47 @@ CLASS z2ui5_cl_label_editor IMPLEMENTATION.
     mv_status = |{ mv_width } x { mv_height } mm / { mv_dpm } dots per mm / { lines( mt_elements ) } elements. Verify the print on your device.|.
   ENDMETHOD.
 
+  METHOD millimetres.
+    " A text that is no number, or has a comma, is outside of every range that is checked.
+    " Converted from a variable: the result of a function in its place could not be caught.
+    result = -1.
+    DATA(text) = condense( val ).
+    TRY.
+        IF text NA `,` AND text IS NOT INITIAL.
+          result = text.
+        ENDIF.
+      CATCH cx_sy_conversion_error.
+        result = -1.
+    ENDTRY.
+  ENDMETHOD.
+
   METHOD add_element.
-    DATA(width) = CONV zabapdoc_cl_adoc_label=>ty_mm( mv_width ).
-    DATA(height) = CONV zabapdoc_cl_adoc_label=>ty_mm( mv_height ).
-    DATA(x) = CONV zabapdoc_cl_adoc_label=>ty_mm( item-x ).
-    DATA(y) = CONV zabapdoc_cl_adoc_label=>ty_mm( item-y ).
-    DATA(size) = CONV zabapdoc_cl_adoc_label=>ty_mm( item-size ).
+    DATA(width) = millimetres( mv_width ).
+    DATA(height) = millimetres( mv_height ).
+    DATA(x) = millimetres( item-x ).
+    DATA(y) = millimetres( item-y ).
+    DATA(size) = millimetres( item-size ).
     IF x < 0 OR y < 0 OR x >= width OR y >= height OR size <= 0 OR item-content IS INITIAL OR strlen( item-content ) > 500.
-      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = |Check position, size and content of row { row }|.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = |Check position, size and content of row { row }. Write millimetres like 12.5.|.
     ENDIF.
-    CASE item-kind.
-      WHEN `TEXT`.
-        label->text( x = x y = y height = size text = item-content ).
-      WHEN `CODE128` OR `GS1_128` OR `EAN13`.
-        label->barcode( type = item-kind x = x y = y height = size data = item-content ).
-      WHEN `QR` OR `DATAMATRIX`.
-        label->barcode( type = item-kind x = x y = y module = size data = item-content ).
-      WHEN OTHERS.
-        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = |Unknown type { item-kind } in row { row }. Use TEXT, CODE128, GS1_128, EAN13, QR or DATAMATRIX.|.
-    ENDCASE.
+    TRY.
+        CASE item-kind.
+          WHEN `TEXT`.
+            label->text( x = x y = y height = size text = item-content ).
+          WHEN `CODE128` OR `GS1_128` OR `EAN13`.
+            label->barcode( type = item-kind x = x y = y height = size data = item-content ).
+          WHEN `QR` OR `DATAMATRIX`.
+            label->barcode( type = item-kind x = x y = y module = size data = item-content ).
+          WHEN OTHERS.
+            RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = |Unknown type { item-kind } in row { row }. Use TEXT, CODE128, GS1_128, EAN13, QR or DATAMATRIX.|.
+        ENDCASE.
+      CATCH zabapdoc_cx_adoc_label_error INTO DATA(refused).
+        " such as the content of a barcode: which of up to 80 rows it is
+        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+          EXPORTING
+            val      = |Row { row } is refused.|
+            previous = refused.
+    ENDTRY.
   ENDMETHOD.
 
   METHOD download.

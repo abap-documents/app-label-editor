@@ -8,6 +8,9 @@ CLASS ltcl_app DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
     METHODS grid_without_rows FOR TESTING.
     METHODS grid_refused FOR TESTING.
     METHODS unknown_type FOR TESTING.
+    METHODS message_names_row FOR TESTING.
+    METHODS width_with_comma FOR TESTING.
+    METHODS assert_row_named IMPORTING element TYPE z2ui5_cl_label_editor=>ty_element.
     METHODS assert_refused IMPORTING layout TYPE string.
 ENDCLASS.
 
@@ -91,6 +94,38 @@ CLASS ltcl_app IMPLEMENTATION.
         cl_abap_unit_assert=>fail( ).
       CATCH z2ui5_cx_utk_util_error INTO DATA(error).
         cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = `Unknown type Text in row 2*` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD message_names_row.
+    " Content a barcode refuses, a comma and a text that is no number: the message says which row it is.
+    assert_row_named( VALUE #( kind = `EAN13` x = `4` y = `14` size = `5` content = `Bin 05` ) ).
+    assert_row_named( VALUE #( kind = `TEXT` x = `4,5` y = `14` size = `5` content = `Bin 05` ) ).
+    assert_row_named( VALUE #( kind = `TEXT` x = `4` y = `` size = `5` content = `Bin 05` ) ).
+    assert_row_named( VALUE #( kind = `TEXT` x = `4` y = `14` size = `large` content = `Bin 05` ) ).
+  ENDMETHOD.
+
+  METHOD assert_row_named.
+    DATA(app) = NEW z2ui5_cl_label_editor( ).
+    app->example( ).
+    app->mt_elements = VALUE #( ( kind = `TEXT` x = `4.5` y = `4` size = `5` content = `Bin 04` ) ( element ) ).
+    TRY.
+        app->refresh( ).
+        cl_abap_unit_assert=>fail( ).
+      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+        cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = `*row 2*` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD width_with_comma.
+    DATA(app) = NEW z2ui5_cl_label_editor( ).
+    app->example( ).
+    app->mv_width = `62,5`.
+    TRY.
+        app->refresh( ).
+        cl_abap_unit_assert=>fail( ).
+      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+        cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = `*like 62.5*` ).
     ENDTRY.
   ENDMETHOD.
 
